@@ -32,5 +32,6 @@ urlpatterns = [
     # Platform v2 apps own their routes (docs/PLATFORM_V2.md section 3).
     path("copilot/", include("copilot.urls")),
     path("billing/", include("billing.urls")),
+    path("", include("intel.urls")),  # competitors
     path("", include("workspaces.urls")),  # workspace, pipeline, export, ocds
 ]

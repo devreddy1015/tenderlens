@@ -25,6 +25,8 @@ const WorkspacePage = lazy(() => import("./pages/Workspace"));
 const Coverage = lazy(() => import("./pages/Coverage"));
 const Invite = lazy(() => import("./pages/Invite"));
 const Developers = lazy(() => import("./pages/Developers"));
+const Competitors = lazy(() => import("./pages/Competitors"));
+const CompetitorPage = lazy(() => import("./pages/CompetitorPage"));
 
 // Defaults, and the global 402 → upgrade prompt, live in lib/queryClient.ts.
 const queryClient = createQueryClient();
@@ -65,6 +67,8 @@ createRoot(document.getElementById("root")!).render(
                     <Route path="tenders/:id" element={<TenderPage />} />
                     <Route path="map" element={<MapPage />} />
                     <Route path="sectors" element={<SectorsPage />} />
+                    <Route path="competitors" element={<Competitors />} />
+                    <Route path="competitors/:slug" element={<CompetitorPage />} />
                     <Route path="alerts" element={<Alerts />} />
                     <Route path="pipeline" element={<Pipeline />} />
                     <Route path="copilot" element={<Copilot />} />

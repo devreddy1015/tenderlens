@@ -93,6 +93,118 @@ export interface Buyer {
   total_value_inr: string | null;
 }
 
+// --- Competitors (public) ---------------------------------------------------------------
+
+/** What an amount means: a contract value, PMGSY's sanctioned cost, another estimate, or a
+ *  total over different kinds. Pages must never call a sanctioned cost a contract value. */
+export type ValueKind = "award" | "sanctioned" | "estimate" | "mixed" | "";
+
+export interface ContractorCard {
+  slug: string;
+  name: string;
+  state: string;
+  district: string;
+  works: number;
+  value_inr: string | null;
+  value_kind: ValueKind;
+  first_year: number | null;
+  last_year: number | null;
+  latest: { title: string; district: string; sector: string; value_inr: string | null; value_kind: ValueKind; date: string | null };
+}
+
+export interface DataSource {
+  key: string;
+  name: string;
+  url: string;
+  license: string;
+}
+
+export interface CompetitorCoverage {
+  contractors: number;
+  works: number;
+  first_year: number | null;
+  last_year: number | null;
+  sources: DataSource[];
+}
+
+export interface CompetitorPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  /** No name matched every word, so these are the closest names. */
+  fuzzy: boolean;
+  results: ContractorCard[];
+  facets: { state: Bucket[]; district: Bucket[]; sector: Bucket[] };
+  coverage: CompetitorCoverage;
+}
+
+export interface ContractorProfile extends ContractorCard {
+  spellings: string[];
+  first_award: string | null;
+  last_award: string | null;
+  by_year: { year: number; works: number; value_inr: string | null }[];
+  districts: { district: string; works: number; value_inr: string | null }[];
+  sectors: { sector: string; works: number }[];
+  neighbours: (ContractorCard & { shared_districts: number })[];
+  same_name_elsewhere: { slug: string; name: string; state: string; works: number }[];
+  sources: DataSource[];
+}
+
+export interface ContractorWork {
+  title: string;
+  district: string;
+  sector: string;
+  value_inr: string | null;
+  value_kind: ValueKind;
+  date: string | null;
+  source: string;
+  url: string;
+  name_as_published: string;
+}
+
+export interface ContractorWorksPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ContractorWork[];
+}
+
+export interface CompetitorFilters {
+  q: string;
+  state: string;
+  district: string;
+  sector: string;
+  active_since: string;
+  min_works: string;
+  sort: "" | "latest" | "works" | "value" | "name";
+  page: number;
+}
+
+export const COMPETITOR_PAGE_SIZE = 20;
+const COMPETITOR_KEYS = ["q", "state", "district", "sector", "active_since", "min_works", "sort"] as const;
+
+export function competitorFiltersFromParams(p: URLSearchParams): CompetitorFilters {
+  const sort = p.get("sort") ?? "";
+  return {
+    q: p.get("q") ?? "",
+    state: p.get("state") ?? "",
+    district: p.get("district") ?? "",
+    sector: p.get("sector") ?? "",
+    active_since: /^\d{4}$/.test(p.get("active_since") ?? "") ? p.get("active_since")! : "",
+    min_works: /^\d+$/.test(p.get("min_works") ?? "") ? p.get("min_works")! : "",
+    sort: (["latest", "works", "value", "name"].includes(sort) ? sort : "") as CompetitorFilters["sort"],
+    page: Math.max(1, Number(p.get("page")) || 1),
+  };
+}
+
+/** The page's URL and the API's query string: only the set filters, so links stay short. */
+export function competitorFiltersToParams(f: CompetitorFilters): URLSearchParams {
+  const p = new URLSearchParams();
+  for (const k of COMPETITOR_KEYS) if (f[k]) p.set(k, String(f[k]).trim());
+  if (f.page > 1) p.set("page", String(f.page));
+  return p;
+}
+
 /** A portal we crawl, with how its last crawl went. */
 export interface Source {
   key: string;
@@ -714,6 +826,14 @@ export const api = {
   tender: (id: number) => apiFetch<TenderDetail>(`/api/tenders/${id}`),
   similar: (id: number) => apiFetch<Tender[]>(`/api/tenders/${id}/similar`),
   buyer: (id: number) => apiFetch<Buyer>(`/api/buyers/${id}`),
+  competitors: (f: CompetitorFilters, signal?: AbortSignal) => {
+    const p = competitorFiltersToParams(f);
+    p.set("page_size", String(COMPETITOR_PAGE_SIZE));
+    return apiFetch<CompetitorPage>(`/api/competitors?${p}`, { signal });
+  },
+  competitor: (slug: string) => apiFetch<ContractorProfile>(`/api/competitors/${encodeURIComponent(slug)}`),
+  competitorWorks: (slug: string, page = 1) =>
+    apiFetch<ContractorWorksPage>(`/api/competitors/${encodeURIComponent(slug)}/works?page=${page}&page_size=20`),
   stats: () => apiFetch<Stats>("/api/stats"),
   sectors: () => apiFetch<SectorStat[]>("/api/sectors"),
   map: (sector?: string) => apiFetch<StateStat[]>(`/api/map${sector ? `?sector=${encodeURIComponent(sector)}` : ""}`),

@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
+from intel.competitors import rebuild as rebuild_competitors
 from intel.sources import REGISTRY
 from intel.sources.base import run_import
 
@@ -34,3 +35,6 @@ class Command(BaseCommand):
             f"updated {run.rows_updated}, skipped {run.rows_skipped}, "
             f"with ratio {run.params.get('ratios', 0)}"
         )
+        if run.status == "succeeded":
+            result = rebuild_competitors()
+            self.stdout.write(f"competitors rebuilt: {result['contractors']} contractors")

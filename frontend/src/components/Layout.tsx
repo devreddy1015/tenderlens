@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Building2, Check, Code2, Globe, KanbanSquare, LogOut, Menu, MessageSquareText, Monitor, Moon, Search, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { FEEDBACK_EVENT } from "../lib/feedback";
 import { ApiError, api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatCount, timeAgo } from "../lib/format";
@@ -17,6 +18,7 @@ const NAV = [
   { to: "/tenders", label: "Explore" },
   { to: "/map", label: "Map" },
   { to: "/sectors", label: "Sectors" },
+  { to: "/competitors", label: "Competitors" },
   { to: "/pipeline", label: "Pipeline" },
   { to: "/copilot", label: "Copilot" },
   { to: "/alerts", label: "Alerts" },
@@ -392,6 +394,7 @@ function Footer({ onFeedback }: { onFeedback: () => void }) {
           <li><Link to="/tenders">Explore tenders</Link></li>
           <li><Link to="/map">Tender map</Link></li>
           <li><Link to="/sectors">Sectors</Link></li>
+          <li><Link to="/competitors">Competitors</Link></li>
           <li><Link to="/pipeline">Bid pipeline</Link></li>
           <li><Link to="/copilot">Document copilot</Link></li>
           <li><Link to="/alerts">Email alerts</Link></li>
@@ -421,6 +424,11 @@ function Footer({ onFeedback }: { onFeedback: () => void }) {
 export function Layout() {
   const [feedback, setFeedback] = useState(false);
   const loc = useLocation();
+  useEffect(() => {
+    const open = () => setFeedback(true);
+    window.addEventListener(FEEDBACK_EVENT, open);
+    return () => window.removeEventListener(FEEDBACK_EVENT, open);
+  }, []);
   // Braces matter: newer browsers return a Promise from scrollTo, and an effect may only
   // return a cleanup function.
   useEffect(() => {

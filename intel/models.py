@@ -6,6 +6,8 @@ price model needs is normalised here once, at import time, so training and the a
 read one table instead of knowing every source's quirks.
 """
 
+from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
 from django.db import models
 
 # A ratio outside this band is almost always a unit or data-entry error (estimate in lakh,
@@ -185,3 +187,57 @@ class ModelVersion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.version}{' (active)' if self.is_active else ''}"
+
+
+class Contractor(models.Model):
+    """One contractor as the Competitors pages show it: every public award row of one
+    normalised name in one state (intel.competitors.rebuild derives the table from
+    HistoricalAward; never edit rows by hand).
+
+    Names are grouped per state on purpose. "Sagar Construction" in Odisha and in Madhya
+    Pradesh are usually two firms, and a wrong merge would credit one with the other's
+    works; a firm that really works in two states gets one profile per state, linked as
+    "same name elsewhere". Only Indian rows from public datasets count: a pipeline outcome a
+    workspace recorded (HistoricalAward.organization set) never appears here.
+    """
+
+    name_key = models.TextField()  # winner_key without a leading "M/s"
+    state = models.CharField(max_length=64)
+    slug = models.SlugField(max_length=200, unique=True)
+    name = models.TextField()  # the most common spelling, as published
+    spellings = ArrayField(models.TextField(), default=list, blank=True)
+    winner_keys = ArrayField(models.TextField(), default=list, blank=True)
+    district = models.CharField(max_length=128, blank=True, default="")  # where it works most
+    districts = ArrayField(models.CharField(max_length=128), default=list, blank=True)
+    sectors = ArrayField(models.CharField(max_length=32), default=list, blank=True)
+    sources = ArrayField(models.CharField(max_length=32), default=list, blank=True)
+    works = models.PositiveIntegerField(default=0)
+    value_inr = models.DecimalField(max_digits=22, decimal_places=2, null=True, blank=True)
+    # award | sanctioned | estimate | mixed: what value_inr adds up (see competitors.py)
+    value_kind = models.CharField(max_length=16, blank=True, default="")
+    first_award = models.DateField(null=True, blank=True)
+    last_award = models.DateField(null=True, blank=True)
+    latest_title = models.TextField(blank=True, default="")
+    latest_district = models.CharField(max_length=128, blank=True, default="")
+    latest_sector = models.CharField(max_length=32, blank=True, default="")
+    latest_value_inr = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    latest_value_kind = models.CharField(max_length=16, blank=True, default="")
+    latest_date = models.DateField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "intel_contractor"
+        constraints = [
+            models.UniqueConstraint(fields=["name_key", "state"], name="contractor_name_state")
+        ]
+        indexes = [
+            models.Index(fields=["state", "last_award"], name="contractor_state_last"),
+            models.Index(fields=["last_award"], name="contractor_last_award"),
+            models.Index(fields=["works"], name="contractor_works"),
+            GinIndex(fields=["districts"], name="contractor_districts"),
+            GinIndex(fields=["sectors"], name="contractor_sectors"),
+            GinIndex(fields=["name_key"], name="contractor_name_trgm", opclasses=["gin_trgm_ops"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.state})"

@@ -25,6 +25,9 @@
   --signal-ink: #1a1203; /* text on a signal fill */
   --signal-soft: #fbefd9; /* tinted backgrounds */
   --signal-text: #975400; /* signal-coloured text */
+  /* Single-series chart bars (dataviz check: inside the light band; below 3:1 on the
+     surface, so every chart that uses it also has value labels and a table view). */
+  --chart-bar: #e8920c;
   --good: #2f7a2f;
   --good-soft: #e3f1df;
   --critical: #b93a26;
@@ -64,6 +67,8 @@
   --signal-ink: #1a1203;
   --signal-soft: #241806;
   --signal-text: #f5a524;
+  /* --signal is too light for the dark band (L 0.78 > 0.67); this step passes, >= 3:1. */
+  --chart-bar: #cf7f0a;
   --good: #7cc36b;
   --good-soft: #13210f;
   --critical: #f0715a;
@@ -103,6 +108,7 @@
   --color-signal-ink: var(--signal-ink);
   --color-signal-soft: var(--signal-soft);
   --color-signal-text: var(--signal-text);
+  --color-chart-bar: var(--chart-bar);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-critical: var(--critical);

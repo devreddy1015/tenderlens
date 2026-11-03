@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from intel.models import DatasetImport, HistoricalAward, ModelVersion, PriceIndex
+from intel.models import Contractor, DatasetImport, HistoricalAward, ModelVersion, PriceIndex
 
 
 @admin.register(DatasetImport)
@@ -49,3 +49,18 @@ class PriceIndexAdmin(admin.ModelAdmin):
 class ModelVersionAdmin(admin.ModelAdmin):
     list_display = ["version", "trained_at", "is_active", "rows_train", "rows_holdout"]
     readonly_fields = ["metrics", "features", "data_sources"]
+
+
+@admin.register(Contractor)
+class ContractorAdmin(admin.ModelAdmin):
+    """Derived by `manage.py intel_competitors`; read-only here."""
+
+    list_display = ["name", "state", "district", "works", "value_inr", "last_award"]
+    list_filter = ["state"]
+    search_fields = ["name_key", "name", "slug"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

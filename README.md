@@ -304,6 +304,8 @@ OpenAPI docs: `/api/docs/` (schema at `/api/schema/`).
 | `GET /api/alerts/unsubscribe?token=` | One-click unsubscribe (signed link from the email) |
 | `POST /api/feedback` | Bug reports, data issues, ideas |
 | `GET /api/sources` | Every portal: open tenders, last run, last successful crawl |
+| `GET /api/competitors?q=&state=&district=&sector=&active_since=&min_works=&sort=&page=` | Contractors who won public works (open award datasets; PMGSY rural roads 2000-2021 today), with facets and data coverage |
+| `GET /api/competitors/{slug}`, `GET /api/competitors/{slug}/works?year=&district=&page=` | One contractor: works by year, districts, others in the same districts, same name in other states; its award rows |
 | `GET /api/recommendations` | Open tenders matching the company profile, with reasons |
 | `/api/copilot/documents`, `…/brief`, `…/eligibility`, `POST /api/copilot/ask` (SSE) | Copilot: upload PDFs, Bid Brief, eligibility, cited answers |
 | `/api/workspace…` | Workspace, company profile, members, invites, API keys, calendar token |
