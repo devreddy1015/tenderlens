@@ -22,6 +22,10 @@ class NotADetailPage(Exception):
     """The page is not a tender detail page (error page, layout change, ...)."""
 
 
+class NotAnIndexPage(Exception):
+    """The page is not an organisation index (maintenance notice, error page, ...)."""
+
+
 @dataclass(frozen=True)
 class OrgRow:
     name: str
@@ -76,6 +80,10 @@ def parse_org_index(html: str) -> list[OrgRow]:
             continue
         seen.add(name)
         rows.append(OrgRow(name=name, tender_count=int(count_text), href=href))
+    # Every GePNIC page links the index from its menu; a page with no such link is
+    # something else, not a portal with zero tenders.
+    if not rows and "FrontEndTendersByOrganisation" not in html:
+        raise NotAnIndexPage("page is not an organisation index (portal maintenance?)")
     return rows
 
 

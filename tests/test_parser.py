@@ -76,3 +76,11 @@ def test_stale_session_is_detected_everywhere():
 def test_non_detail_page_raises():
     with pytest.raises(gepnic.NotADetailPage):
         gepnic.parse_detail("<html><body><h1>Maintenance</h1></body></html>")
+
+
+def test_maintenance_page_is_not_an_empty_org_index():
+    # mptenders.gov.in, Dec 2026: every URL redirects here. Parsing it as an index with
+    # no organisations made each crawl "succeed" with nothing in it.
+    page = fixture_text("gepnic_state/mp_maintenance.html")
+    with pytest.raises(gepnic.NotAnIndexPage):
+        gepnic.parse_org_index(page)
