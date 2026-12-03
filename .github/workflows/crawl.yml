@@ -16,8 +16,9 @@ on:
       mode:
         type: choice
         # migrate: reclaim space, prune and migrate only (run it right before a deploy
-        # whose migrations the live site needs).
-        options: [incremental, full, migrate]
+        # whose migrations the live site needs). reclaim: like migrate, but truncates the
+        # stored HTML and crawl items whatever the database size.
+        options: [incremental, full, migrate, reclaim]
         default: incremental
 
 concurrency:
@@ -59,14 +60,14 @@ jobs:
         name: Reclaim space
         # Near the 512 MB cap nothing can be written, not even a migration: truncate the
         # stored HTML and crawl items first (tenders, users and alerts stay).
-        run: uv run python manage.py reclaim_space --if-over-mb 460
+        run: uv run python manage.py reclaim_space --if-over-mb ${{ env.MODE == 'reclaim' && '0' || '460' }}
       - if: steps.cfg.outputs.skip != 'true'
         name: Prune old rows
         # Before migrating too, so a migration that rewrites a table finds the space.
         run: uv run python manage.py prune
       - if: steps.cfg.outputs.skip != 'true'
         run: uv run python manage.py migrate --noinput
-      - if: steps.cfg.outputs.skip != 'true' && env.MODE != 'migrate'
+      - if: steps.cfg.outputs.skip != 'true' && env.MODE != 'migrate' && env.MODE != 'reclaim'
         name: Crawl
         run: |
           status=0
@@ -76,7 +77,7 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
-      - if: always() && steps.cfg.outputs.skip != 'true' && env.MODE != 'migrate'
+      - if: always() && steps.cfg.outputs.skip != 'true' && env.MODE != 'migrate' && env.MODE != 'reclaim'
         name: Beat jobs
         # The Celery beat entries that are not crawls: close runs a killed job left open,
         # rebuild the typo-correction word list, and once a day (the 02:35 UTC run, 08:05 IST)
