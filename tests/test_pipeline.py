@@ -115,3 +115,14 @@ def test_quarantined_detail_counts_in_run(portal):
     run = pipeline.run_sync("central", mode="full")
     assert (run.new, run.quarantined) == (6, 1)
     assert run.status == CrawlRun.Status.SUCCEEDED  # quarantine is accounted for, not lost
+
+
+def test_portal_maintenance_page_fails_the_run(portal):
+    from tests.conftest import fixture_text
+
+    portal.index_html = fixture_text("gepnic_state/mp_maintenance.html")
+    with pytest.raises(Exception, match="not an organisation index"):
+        pipeline.run_sync("central", mode="incremental")
+    run = CrawlRun.objects.get()
+    assert run.status == CrawlRun.Status.FAILED
+    assert "not an organisation index" in run.error
